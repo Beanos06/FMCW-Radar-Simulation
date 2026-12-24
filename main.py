@@ -1,38 +1,41 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from radar import Radar
 
-# Constants
-c = 3e8             # Speed of light (m/s)
-B = 150e6           # Bandwidth (Hz)
-T = 50e-6           # Chirp time (s)
-N = 256             # Samples per chirp
-fs = N / T          # Sampling rate (samples per second)
-
-R = 50              # Target distance (m)
-
-# Timestamp of each sample
-t = np.arange(N) / fs   
-
-# Frequency of IF signal
-S = B / T           # Slope
-f_beat = S*2*R/c    # Beat frequency for an object at distance R
+c = 3e8
 
 # Generate an IF signal
-signal = np.exp(1j * 2 * np.pi * f_beat * t)
+radar = Radar(
+    bandwidth=150e6,
+    chirp_time=50e-6,
+    n_samples=256,
+    start_frequency=77e9
+)
+
+signal = radar.if_signal(R=50)
+signal2 = radar.if_signal(R=50.0005)
 
 # Apply FFT
 spectrum = np.fft.fft(signal)
+spectrum2 = np.fft.fft(signal2)
 magnitude = np.abs(spectrum)
 
+angle1 = np.degrees(np.angle(spectrum[50]))
+angle2 = np.degrees(np.angle(spectrum2[50]))
+
+print((angle2 - angle1) % 360)
+
 # Distance per bin
-bin_frequencies = np.arange(N) / T
-ranges = (bin_frequencies * c) / (2 * S)
+bin_frequencies = np.arange(radar.N) / radar.T
+ranges = (bin_frequencies * c) / (2 * radar.S)
 
 # Get peak
 peak = np.argmax(magnitude)
 print(f"Target at {ranges[peak]:.1f} m")
 
-plt.plot(ranges, magnitude)
+# plt.plot(ranges, magnitude)
+# plt.plot(ranges, magnitude2)
+
 plt.title("Range vs Magnitude for a generated IF signal")
 plt.xlabel("Range (m)")
 plt.ylabel("Magnitude")
