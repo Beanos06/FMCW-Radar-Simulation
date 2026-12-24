@@ -33,6 +33,10 @@ peak = np.argmax(magnitude)
 print(f"Target at {ranges[peak]:.1f} m")
 
 plt.plot(ranges, magnitude)
+plt.title("Range vs Magnitude for a generated IF signal")
 plt.xlabel("Range (m)")
 plt.ylabel("Magnitude")
+
+plt.savefig("figures/range_fft_50m.png")
+
 plt.show()
