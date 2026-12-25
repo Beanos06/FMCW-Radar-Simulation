@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from radar import Radar
+from radar import Radar, Target
 
 c = 3e8
 
@@ -12,34 +12,37 @@ radar = Radar(
     start_frequency=77e9
 )
 
-signal = radar.if_signal(R=50)
-signal2 = radar.if_signal(R=50.0005)
+target = Target(distance=50, speed=10)
 
-# Apply FFT
-spectrum = np.fft.fft(signal)
-spectrum2 = np.fft.fft(signal2)
-magnitude = np.abs(spectrum)
+N_CHIRPS = 128
 
-angle1 = np.degrees(np.angle(spectrum[50]))
-angle2 = np.degrees(np.angle(spectrum2[50]))
+data = []
 
-print((angle2 - angle1) % 360)
+for m in range(N_CHIRPS):
+    new_pos = target.get_range(m * radar.T)
+    signal = radar.if_signal(new_pos)
+    data.append(signal)
+    
+data = np.array(data)       # data is now 128 x 256 (128 chirps, 256 samples per chirp)
 
-# Distance per bin
-bin_frequencies = np.arange(radar.N) / radar.T
-ranges = (bin_frequencies * c) / (2 * radar.S)
+range_fft = np.fft.fft(data, axis=1)    # Apply fft on each chirp
 
-# Get peak
-peak = np.argmax(magnitude)
-print(f"Target at {ranges[peak]:.1f} m")
+magnitude = np.abs(range_fft[0])        # Get the magnitudes of the frequencies for the first chirp
+peak_freq_bin = np.argmax(magnitude)    # Get the peak frequency; we will observe this bin
 
-# plt.plot(ranges, magnitude)
-# plt.plot(ranges, magnitude2)
+peak_bin = range_fft[:, peak_freq_bin]  # Take out the peak bin from the 128 chirps
 
-plt.title("Range vs Magnitude for a generated IF signal")
-plt.xlabel("Range (m)")
-plt.ylabel("Magnitude")
+angles = np.angle(peak_bin)             # Get the angles for each chirp
+angles = np.unwrap(angles)              # Unwrap
 
-plt.savefig("figures/range_fft_50m.png")
+# Get the average of all the phase differences and calculate the avg movement
+avg_phase_diff = np.mean(np.diff(angles))   
+avg_movement = avg_phase_diff * radar.lbd / (4 * np.pi)
 
+# Calculate the speed
+speed = avg_movement / radar.T
+print(speed)
+
+fig, ax = plt.subplots(1,1)
+ax.plot(np.arange(N_CHIRPS), angles)
 plt.show()
