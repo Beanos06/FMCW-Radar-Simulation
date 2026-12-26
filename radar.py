@@ -16,7 +16,7 @@ class Radar:
         self.lbd = c / self.fc                  # wavelength lambda  
     
     def if_signal(self, R):
-        # Generate an IF signal detected for an object at R meters away
+        # Generate an IF signal for an object detected R meters away
         
         # Frequency of the IF signal
         f_beat = self.S*2*R / c
@@ -29,6 +29,21 @@ class Radar:
         signal = np.exp(1j * (w*self.t + phase))
         
         return signal
+    
+    def get_n_chirps(self, target, N_CHIRPS=128):
+        # Generate N_CHIRPS rows of IF signals for a target
+        data = []
+
+        for m in range(N_CHIRPS):
+            new_pos = target.get_range(m * self.T)
+            signal = self.if_signal(new_pos)
+            data.append(signal)
+
+        # data is now 128 x 256 (128 chirps, 256 samples per chirp)
+        data = np.array(data)
+        
+        return data
+
     
     
 class Target:
