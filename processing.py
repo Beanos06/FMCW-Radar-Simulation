@@ -34,7 +34,7 @@ def estimate_range(rfft, radar: Radar):
     return R
 
 def estimate_speed(rfft, radar: Radar):
-    # Estimate the speed of a target
+    # Estimate the speed of a SINGLE target
     peak_bin = get_peak_bin(rfft)
     
     # Get the peak-th bin for each signal
@@ -54,3 +54,7 @@ def estimate_speed(rfft, radar: Radar):
     speed = avg_movement / radar.T
     
     return speed
+
+def doppler_fft(rfft):
+    # Apply FFT along the columns
+    return np.fft.fft(rfft, axis=0)

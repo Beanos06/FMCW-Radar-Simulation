@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from radar import Radar, Target
-from processing import estimate_range, estimate_speed, range_fft
+from processing import range_fft, doppler_fft
 
 c = 3e8
 N_CHIRPS = 128
@@ -15,12 +15,26 @@ radar = Radar(
 )
 
 target = Target(distance=50, speed=10)
+target2 = Target(distance=50, speed=-10)
+target3 = Target(distance=100, speed=2)
 
-data = radar.get_n_chirps(target, N_CHIRPS)
+targets = [
+    target,
+    target2,
+    target3
+]
+
+data = radar.get_n_chirps(targets, N_CHIRPS)
 
 rfft = range_fft(data)
-R = estimate_range(rfft, radar)
-v = estimate_speed(rfft, radar)
+rd_map = doppler_fft(rfft)
+rd_map = np.fft.fftshift(rd_map, axes=0)
 
-print(f"Range: {R} m")
-print(f"Speed: {v} m/s")
+ranges = ( np.arange(radar.N) / radar.T ) * c / (2 * radar.S)
+velocities = (np.arange(-N_CHIRPS // 2, N_CHIRPS // 2) / (N_CHIRPS * radar.T)) * (radar.lbd / 2)
+
+plt.pcolormesh(ranges, velocities, np.abs(rd_map))
+plt.xlabel("Range (m)")
+plt.ylabel("Velocity (m/s)")
+plt.colorbar(label="Magnitude")
+plt.show()
