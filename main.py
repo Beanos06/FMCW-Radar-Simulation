@@ -1,10 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from radar import Radar, Target
-from processing import range_fft, doppler_fft
+from processing import get_rd_map
 
 c = 3e8
 N_CHIRPS = 128
+NOISE_LEVEL = 10
+
 
 # Generate an IF signal
 radar = Radar(
@@ -26,12 +28,18 @@ targets = [
 
 data = radar.get_n_chirps(targets, N_CHIRPS)
 
-rfft = range_fft(data)
-rd_map = doppler_fft(rfft)
-rd_map = np.fft.fftshift(rd_map, axes=0)
+noise = np.random.randn(*data.shape)  + 1j * np.random.randn(*data.shape)
+data = data + NOISE_LEVEL / np.sqrt(2) * noise
+
+rd_map = get_rd_map(data)
 
 ranges = ( np.arange(radar.N) / radar.T ) * c / (2 * radar.S)
 velocities = (np.arange(-N_CHIRPS // 2, N_CHIRPS // 2) / (N_CHIRPS * radar.T)) * (radar.lbd / 2)
+
+print(f"Range resolution: {radar.range_resolution} m")
+print(f"Speed resolution: {radar.speed_resolution} m/s")
+print(f"Max range: {radar.max_range} m")
+print(f"Max speeds: {radar.max_speeds} m/s")
 
 plt.pcolormesh(ranges, velocities, np.abs(rd_map))
 plt.xlabel("Range (m)")

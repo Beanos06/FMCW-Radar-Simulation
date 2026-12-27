@@ -21,17 +21,34 @@ class Radar:
                  bandwidth: float, 
                  chirp_time: float, 
                  n_samples: int, 
-                 start_frequency: float
+                 start_frequency: float,
+                 n_chirps: int = 128,
                  ):
         self.B = bandwidth
         self.T = chirp_time
         self.N = n_samples
+        self.n_chirps = n_chirps
         self.S = self.B/self.T
         self.fc = start_frequency
         
         self.fs = self.N / self.T               # sampling frequency
         self.t = np.arange(self.N) / self.fs    
         self.lbd = c / self.fc                  # wavelength lambda  
+        
+        self._set_resolutions()
+        self._set_max()
+    
+    def _set_resolutions(self):
+        self.range_resolution = (c) / (2 * self.B)
+        self.speed_resolution = self.lbd / (2 * self.n_chirps * self.T)
+        
+    def _set_max(self):
+        self.max_range = self.N * self.range_resolution
+        self.max_speeds = [
+            -(self.n_chirps / 2) * self.speed_resolution, 
+            (self.n_chirps / 2) * self.speed_resolution
+        ]
+        
     
     def if_signal(self, R: float) -> np.ndarray:
         # Generate an IF signal for an object detected R meters away
@@ -48,12 +65,13 @@ class Radar:
         
         return signal
     
-    def get_n_chirps(self, targets: List[Target], N_CHIRPS=128) -> np.ndarray:
-        # Generate N_CHIRPS rows of IF signals for a list of targets
+    def get_n_chirps(self, targets: List[Target]) -> np.ndarray:
+        
+        # Generate n_chirps rows of IF signals for a list of targets
         data = []
 
         # Loop over the chirps
-        for m in range(N_CHIRPS):
+        for m in range(self.n_chirps):
             signal = np.zeros(self.N, dtype=complex)
             
             # Get the signal of each target and add it
@@ -63,7 +81,6 @@ class Radar:
             
             data.append(signal)
 
-        # data is now 128 x 256 (128 chirps, 256 samples per chirp)
         data = np.array(data)
         
         return data

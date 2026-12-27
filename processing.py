@@ -58,3 +58,10 @@ def estimate_speed(rfft, radar: Radar):
 def doppler_fft(rfft):
     # Apply FFT along the columns
     return np.fft.fft(rfft, axis=0)
+
+def get_rd_map(data):
+    rfft = range_fft(data)
+    rd_map = doppler_fft(rfft)
+    rd_map = np.fft.fftshift(rd_map, axes=0)
+    
+    return rd_map
