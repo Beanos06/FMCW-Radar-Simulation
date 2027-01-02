@@ -2,6 +2,7 @@
 
 import numpy as np
 from numpy import ndarray
+from numpy.ma import true_divide
 from radar import Radar, c
 
 def range_fft(data: ndarray):
@@ -59,7 +60,23 @@ def doppler_fft(rfft):
     # Apply FFT along the columns
     return np.fft.fft(rfft, axis=0)
 
-def get_rd_map(data):
+def apply_window(data):
+    n_chirps, n_samples = data.shape
+    
+    chirps_window = np.hanning(n_chirps)[:, None]
+    samples_window = np.hanning(n_samples)
+
+    data = data * chirps_window
+    data = data * samples_window
+    
+    return data
+
+
+def get_rd_map(data, window=true_divide):
+    
+    if window:
+        data = apply_window(data)
+        
     rfft = range_fft(data)
     rd_map = doppler_fft(rfft)
     rd_map = np.fft.fftshift(rd_map, axes=0)

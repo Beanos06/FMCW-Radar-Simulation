@@ -6,9 +6,15 @@ import numpy as np
 c = 3e8
 
 class Target:
-    def __init__(self, distance: float, speed: float):
+    def __init__(
+            self, 
+            distance: float, 
+            speed: float,
+            strength:float = 1.0,
+        ):
         self.R_0 = distance          # Starting distance
         self.v = speed               # Speed
+        self.strength = strength     
 
     def get_range(self, t) -> float:
         # Gets the range of the target from the radar at time t
@@ -17,13 +23,14 @@ class Target:
 
 
 class Radar:
-    def __init__(self, 
-                 bandwidth: float, 
-                 chirp_time: float, 
-                 n_samples: int, 
-                 start_frequency: float,
-                 n_chirps: int = 128,
-                 ):
+    def __init__(
+            self, 
+            bandwidth: float, 
+            chirp_time: float, 
+            n_samples: int, 
+            start_frequency: float,
+            n_chirps: int = 128,
+        ):
         self.B = bandwidth
         self.T = chirp_time
         self.N = n_samples
@@ -34,6 +41,11 @@ class Radar:
         self.fs = self.N / self.T               # sampling frequency
         self.t = np.arange(self.N) / self.fs    
         self.lbd = c / self.fc                  # wavelength lambda  
+        
+        # Get all the detectable ranges and velocities
+        self.ranges = (np.arange(self.N) / self.T) * c / (2 * self.S)
+        self.velocities = (np.arange(-self.n_chirps // 2, self.n_chirps //
+                           2) / (self.n_chirps * self.T)) * (self.lbd / 2)
         
         self._set_resolutions()
         self._set_max()
@@ -48,7 +60,6 @@ class Radar:
             -(self.n_chirps / 2) * self.speed_resolution, 
             (self.n_chirps / 2) * self.speed_resolution
         ]
-        
     
     def if_signal(self, R: float) -> np.ndarray:
         # Generate an IF signal for an object detected R meters away
@@ -77,7 +88,7 @@ class Radar:
             # Get the signal of each target and add it
             for target in targets:
                 new_pos = target.get_range(m * self.T)
-                signal += self.if_signal(new_pos)
+                signal += self.if_signal(new_pos) * target.strength
             
             data.append(signal)
 
