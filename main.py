@@ -8,54 +8,27 @@ N_CHIRPS = 256
 NOISE_LEVEL = 0.0
 
 
-# Generate an IF signal
+# Settings of the radar that will generate the IF signal
 radar = Radar(
     bandwidth=150e6,
     chirp_time=50e-6,
     n_samples=256,
     start_frequency=77e9,
-    n_chirps=N_CHIRPS
+    n_chirps=N_CHIRPS,
+    noise_level=NOISE_LEVEL
 )
 
-target = Target(distance=50.5, speed=10)
-target2 = Target(distance=60, speed=10, strength=0.01)
-
 targets = [
-    target,
-    target2,
+    Target(distance=40, speed=10),
+    # same distance, different speed
+    Target(distance=40, speed=-8),
+    # same speed, different distance
+    Target(distance=90, speed=10, strength=0.5),
+    Target(distance=150, speed=0, strength=0.5),   # not moving
+    Target(distance=120, speed=-14, strength=0.05),  # weak
 ]
+NOISE_LEVEL = 1
 
 data = radar.get_n_chirps(targets)
 
-noise = np.random.randn(*data.shape)  + 1j * np.random.randn(*data.shape)
-data = data + NOISE_LEVEL / np.sqrt(2) * noise
 
-
-rd_map = get_rd_map(data)
-rd_map2 = get_rd_map(data, window=False)
-
-speed_bin_of_interest = np.argmax(np.mean(np.abs(rd_map), axis=1))
-speed_of_interest = rd_map[speed_bin_of_interest, :]
-
-speed_bin_of_interest2 = np.argmax(np.mean(np.abs(rd_map2), axis=1))
-speed_of_interest2 = rd_map2[speed_bin_of_interest, :]
-
-plt.plot(
-    radar.ranges,
-    20 * np.log10(np.abs(speed_of_interest)), 
-    label="Hann window"
-)
-
-plt.plot(
-    radar.ranges, 
-    20 * np.log10(np.abs(speed_of_interest2)),
-    label="No window"
-)
-
-plt.xlim(30, 80)
-plt.ylim(0, 100)
-plt.xlabel("Range (m)")
-plt.ylabel("Magnitude (dB)")
-plt.legend()
-plt.savefig("figures/windowing.png")
-plt.show()

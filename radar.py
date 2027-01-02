@@ -30,11 +30,14 @@ class Radar:
             n_samples: int, 
             start_frequency: float,
             n_chirps: int = 128,
+            noise_level:float = 0.0,
         ):
         self.B = bandwidth
         self.T = chirp_time
         self.N = n_samples
         self.n_chirps = n_chirps
+        self.noise_level=noise_level
+        
         self.S = self.B/self.T
         self.fc = start_frequency
         
@@ -93,6 +96,12 @@ class Radar:
             data.append(signal)
 
         data = np.array(data)
+        
+        # Add noise to data
+        noise = np.random.randn(*data.shape) + 1j * \
+            np.random.randn(*data.shape)
+
+        data = data + self.noise_level / np.sqrt(2) * noise
         
         return data
 
